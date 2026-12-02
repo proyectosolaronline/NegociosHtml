@@ -1389,13 +1389,13 @@ body::before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     linear-gradient(${pl === 'minimalista' || pl === 'clasico' ? 'rgba(255,255,255,.65),rgba(255,255,255,.65)' : 'rgba(10,14,23,.45),rgba(10,14,23,.45)'}),
-    url('Imagen/fondo.jpg') center/cover no-repeat;
+    url('Imagen/fondo.jpg?v=${Date.now()}') center/cover no-repeat;
 }
 /* Portada: se ve 2 s y se desvanece */
 #splash,#splash.espacial{background:transparent}
 body::after{
   content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;
-  background:linear-gradient(rgba(10,14,23,.30),rgba(10,14,23,.55)),url('Imagen/fondo.jpg') center/cover no-repeat,#0A0E17;
+  background:linear-gradient(rgba(10,14,23,.30),rgba(10,14,23,.55)),url('Imagen/fondo.jpg?v=${Date.now()}') center/cover no-repeat,#0A0E17;
   animation:salirIntro .5s ease 2s forwards;
 }
 @keyframes salirIntro{to{opacity:0;visibility:hidden}}
