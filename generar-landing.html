@@ -1090,8 +1090,8 @@ pubTxt('Publicando');
   const fm = document.getElementById('hiddenSaveForm');
   fm.action = GITHUB_PUBLISH_URL;
   fm.submit();
-  setTimeout(() => { window.removeEventListener('message', om); bt.disabled = false; pubTxt('Publicar'); }, 30000);};
-function mostrarModalLink(u, n) {
+    setTimeout(() => { if (bt.disabled) alert('Sin respuesta del publicador. Revisa GitHub y Ejecuciones en Apps Script.'); window.removeEventListener('message', om); bt.disabled = false; pubTxt('Publicar'); }, 60000);};
+      function mostrarModalLink(u, n) {
   document.getElementById('linkBox').textContent = u;
   document.getElementById('linkModalSub').textContent = n ? 'Landing de "' + n + '"' : 'Tu landing está en línea';
     if (window.estadoCatalogo) document.getElementById('linkModalSub').textContent += ' · ' + window.estadoCatalogo;
