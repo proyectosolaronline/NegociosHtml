@@ -2006,9 +2006,8 @@ var CONSTRUCCION = {
 (function(){
   function avisar(){
     var d = document.createElement('div');
-    d.textContent = '${escJS(nombreLimpio)}: para volver a la pantalla normal, desliza desde la orilla y toca Atrás';
-    d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:90px;z-index:99998;background:#000;color:#fff;padding:12px;border-radius:12px;text-align:center;font-size:14px';
-    document.body.appendChild(d);
+d.textContent = '${escJS(nombreLimpio)} webapp: para volver a la pantalla normal, desliza desde la orilla y toca Atrás';
+ document.body.appendChild(d);
     setTimeout(function(){ d.remove(); }, 4000);
   }
   document.addEventListener('click', function(){
