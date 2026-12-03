@@ -2017,6 +2017,13 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
       el.requestFullscreen().then(avisar).catch(function(){});
     }
   }, true);
+  var img = new Image();
+  img.onload = function(){
+    var b = document.getElementById('lBanner');
+    b.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+    b.style.maxHeight = 'none';
+    b.style.minHeight = '0'; };
+  img.src = ${JSON.stringify(n.banner || '')};
 })();
 <\/script>
 </body></html>`;
