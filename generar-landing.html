@@ -2039,8 +2039,8 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
   function preguntar(){
     document.removeEventListener('click', preguntar, true);
     if(document.fullscreenElement) return;
-    try{ sessionStorage.setItem('fsPregunto', '1'); }catch(e){}
-    var c = document.createElement('div');
+        c.querySelector('#fsNo').onclick = function(){ try{ sessionStorage.setItem('fsPregunto', '1'); }catch(e){} c.remove(); };
+       var c = document.createElement('div');
     c.style.cssText = 'position:fixed;left:16px;right:16px;bottom:90px;max-width:420px;margin:0 auto;z-index:99999;background:#000;color:#fff;border:1px solid #00D4FF;padding:14px;border-radius:14px;text-align:center;font-size:14px';
     c.innerHTML = '¿Ver en pantalla completa?<div style="display:flex;gap:10px;margin-top:10px"><button type="button" id="fsNo" style="flex:1;min-height:42px;border:0;border-radius:10px;background:#333;color:#ccc;font-weight:700">No, gracias</button><button type="button" id="fsSi" style="flex:1;min-height:42px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:700">Sí</button></div>';
     document.body.appendChild(c);
