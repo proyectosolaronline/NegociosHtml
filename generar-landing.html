@@ -1436,8 +1436,8 @@ ${PROMO_PIE.activo ? '<section class="promo-final"><p>' + PROMO_PIE.texto + '</p
   </div>
 </div>
 <a href="${DIRECTORIO_URL}" target="_blank" rel="noopener" class="fab-directorio" id="fabDirectorio" aria-label="Visitar directorio de negocios registrados">
-  <span class="fab-ico">⚠️</span>
-  <span class="fab-txt">Visitar directorio de negocios registrados</span>
+  <span class="fab-ico">🔔</span>
+  <span class="fab-txt">Ver<br>directorio</span>
 </a>
 
 <script>
@@ -1719,14 +1719,22 @@ function lAjustar(){
     if(!msgRaw) return;
     var partes = msgRaw.split('&');
     var textoPop = partes[0].trim();
-    var linkPop = partes[1] ? partes[1].trim() : '';
+        var linkPop = partes.slice(1).join('&').trim();
+    // Solo se aceptan enlaces https://
+    if(!/^https:\\/\\/[^\\/\\s]\\S*$/i.test(linkPop)) linkPop = '';
     var pop = document.createElement('div');
     pop.className = 'popup-msg';
-    var htmlPop = '';
-    if(textoPop) htmlPop += '<span class="popup-txt">✨ ' + textoPop + '</span>';
-    htmlPop += '<button class="popup-cerrar">×</button>';
-    pop.innerHTML = htmlPop;
-    var st = { el: pop, cerrado: false, anim: null, timer: null };
+    if(textoPop){
+      var spanPop = document.createElement('span');
+      spanPop.className = 'popup-txt';
+      spanPop.textContent = '✨ ' + textoPop;
+      pop.appendChild(spanPop);
+    }
+    var cerrarPop = document.createElement('button');
+    cerrarPop.className = 'popup-cerrar';
+    cerrarPop.textContent = '×';
+    pop.appendChild(cerrarPop);
+  var st = { el: pop, cerrado: false, anim: null, timer: null };
     popActual = st;
     document.body.appendChild(pop);
     var txtPop = pop.querySelector('.popup-txt');
@@ -2026,6 +2034,60 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
   img.src = ${JSON.stringify(n.banner || '')};
 })();
 <\/script>
+<style id="foto-antigua">
+.gallery .gallery-item{background:#f3e9d2!important;padding:10px 10px 4px!important;border:0!important;border-radius:3px!important;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 0 28px rgba(120,85,40,.35)!important;transform:rotate(-1.2deg)}
+.gallery .gallery-item:nth-child(even){transform:rotate(1.2deg)}
+.gallery .gallery-item img{filter:sepia(.8) contrast(.92) brightness(.98) saturate(.85);border:1px solid #b9a57f;border-radius:0!important}
+.gallery .gallery-info{background:transparent!important}
+.gallery .gallery-desc,.gallery .gallery-desc span{color:#4a3720!important;font-family:Georgia,serif;font-style:italic}
+.gallery .vermas-btn{color:#8a3f1d!important}
+#lLightbox{justify-content:flex-start!important;overflow-y:auto;padding:16px 12px 180px!important}
+#lLightboxImg{filter:none;background:#f3e9d2;padding:12px 12px 28px;border:1px solid #b9a57f;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.6),inset 0 0 24px rgba(120,85,40,.4);flex:0 0 auto;margin:auto 0 0}
+#lLightboxImg:not([style*="rotate(90deg)"]):not([style*="rotate(270deg)"]){max-height:55vh!important}
+#lLightboxCap{flex:0 0 auto;margin-bottom:auto!important}
+#lCarrusel{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;padding:8px 12px;z-index:5001;background:rgba(0,0,0,.75)}
+#lCarrusel button{flex:0 0 auto;width:68px;height:68px;padding:4px;background:#f3e9d2;border:2px solid transparent;border-radius:3px;cursor:pointer}
+#lCarrusel button:first-child{margin-left:auto}#lCarrusel button:last-child{margin-right:auto}
+#lCarrusel button.actual{border-color:#e0a83a}
+#lCarrusel img{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover;display:block;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;transform:none!important}
+</style>
+<script>
+(function(){
+  var abrir = window.lOpenLightbox, caja = document.getElementById('lLightbox');
+  if(!abrir || !caja) return;
+  var tira = document.createElement('div'); tira.id = 'lCarrusel'; caja.appendChild(tira);
+  window.lOpenLightbox = function(i){
+    abrir(i);
+    var fotos = document.querySelectorAll('#lGaleria .gallery-item img');
+    tira.textContent = '';
+    Array.prototype.forEach.call(fotos, function(f, n){
+      var b = document.createElement('button'), m = document.createElement('img');
+      b.type = 'button'; b.setAttribute('aria-label', 'Ver foto ' + (n + 1));
+      m.src = f.src; m.alt = f.alt; b.appendChild(m);
+      if(n === i) b.className = 'actual';
+      b.onclick = function(){ window.lOpenLightbox(n); };
+      tira.appendChild(b);
+    });
+    setTimeout(function(){
+      var a = tira.querySelector('.actual');
+      if(a) tira.scrollLeft = a.offsetLeft - (tira.clientWidth - a.offsetWidth) / 2;
+    }, 80);
+  };
+})();
+<\/script>
+<style id="banner-completo">
+.banner{max-width:700px;max-height:none!important;min-height:0!important;margin:0 auto;background-size:contain}
+</style>
+<style id="texto-legible">
+#lDesc,#lMision{border-radius:14px;margin:12px;padding:14px 16px;background:${pl === 'minimalista' || pl === 'clasico' ? 'rgba(255,255,255,.85)' : 'rgba(10,14,23,.72)'}}
+${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff!important}'}
+</style>
+<style id="alerta-directorio">
+#fabDirectorio .fab-ico{font-size:13px}
+#fabDirectorio{left:4px;right:auto;bottom:calc(78px + env(safe-area-inset-bottom));width:78px;height:70px;padding:0 0 6px;box-sizing:border-box;flex-direction:column;justify-content:flex-end;gap:1px;border-radius:0;clip-path:path('M33 5 Q39 -3 45 5 L75 58 Q81 70 68 70 L10 70 Q-3 70 3 58 Z');background:linear-gradient(180deg,#ffd54a,#ff9f1a);color:#2b1600;text-align:center;font-size:9px;line-height:1.1;box-shadow:none;animation:alertaDir 1.4s ease-in-out infinite}
+@keyframes alertaDir{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){#fabDirectorio{animation:none}}
+</style>
 </body></html>`;
 }
 
