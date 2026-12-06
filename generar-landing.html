@@ -1,4 +1,4 @@
-ver 01
+ver 02
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2035,7 +2035,7 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
  document.body.appendChild(d);
     setTimeout(function(){ d.remove(); }, 4000);
   }
-  var yaPregunto = false;
+    var yaPregunto = false;
   try{ yaPregunto = sessionStorage.getItem('fsPregunto') === '1'; }catch(e){}
   function preguntar(){
     document.removeEventListener('click', preguntar, true);
@@ -2051,7 +2051,6 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
     };
   }
   if(!yaPregunto && document.documentElement.requestFullscreen){ document.addEventListener('click', preguntar, true); }
-
   var img = new Image();
   img.onload = function(){
     var b = document.getElementById('lBanner');
