@@ -1033,6 +1033,9 @@ document.getElementById('btnProbarCatalogo').onclick = async () => {
       const dirElegido = pedirDirectorio();   // se pregunta ANTES de publicar; cancelar detiene todo
   if (dirElegido === null) return;
   DIRECTORIO_URL = dirElegido;
+      const mensajePie = pedirMensajePie();   // se pregunta ANTES de publicar; cancelar detiene todo
+  if (mensajePie === null) return;
+  piePatrocinado = mensajePie === '1';
       if (!asegurarCorreoDueno(negocioActual)) { mostrarToast('Falta el correo del dueño: no se publicó'); return; }
   const token = obtenerTokenAdmin();
   if (!token) { mostrarToast('Falta la clave de administrador: no se publicó'); return; }
@@ -1139,6 +1142,19 @@ function pedirVerificadorGoogle() {
     const v = extraerVerifGoogle(t);
     if (v) { try { localStorage.setItem('googleVerif', v); } catch (e) {} return v; }
     alert('El código no es válido.\nPega solo el valor (letras, números, - y _; entre 20 y 100 caracteres) o la etiqueta completa.');
+  }
+}
+  // Mensaje del pie: true = patrocinio, false = el promocional de PROMO_PIE
+const TEXTO_PATROCINIO = 'Página patrocinada por Proyecciones Online de Negocios';
+let piePatrocinado = false;
+// Devuelve '1' o '2', o null si se cancela (no se publica)
+function pedirMensajePie() {
+  for (;;) {
+    const t = prompt('¿Qué mensaje se mostrará al pie de la página?\n\n1) ' + TEXTO_PATROCINIO + '\n2) El que ya existe\n\nEscribe el número. Cancelar = no publicar.', '2');
+    if (t === null) { mostrarToast('Publicación cancelada: falta elegir el mensaje'); return null; }
+    const v = t.trim();
+    if (v === '1' || v === '2') return v;
+    alert('Escribe 1 o 2.');
   }
 }
   // Pregunta qué directorio se enlazará en la landing. Devuelve la URL, o null si se cancela (no se publica)
@@ -1420,8 +1436,7 @@ ${mapaHTML}
 <section class="qr-section"><img class="qr-img" id="lQrImg" alt="QR" onclick="compartirQR()"><p class="qr-caption"><span onclick="compartirQR()">📱 Escanea para compartir</span></p></section>
 ${fh}
 
-${PROMO_PIE.activo ? '<section class="promo-final"><p>' + PROMO_PIE.texto + '</p><a href="mailto:' + PROMO_PIE.correo + '?subject=' + encodeURIComponent(PROMO_PIE.asunto) + '">' + PROMO_PIE.boton + '</a></section>' : ''}
-<div class="lightbox" id="lLightbox"><img id="lLightboxImg" src="" alt=""><p class="lightbox-cap" id="lLightboxCap"></p><div style="position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:5001;pointer-events:none"><button class="lightbox-back" style="margin-top:0;pointer-events:auto;padding:12px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6)" onclick="lGirar()">⟳ Girar</button><button class="lightbox-back" style="margin-top:0;pointer-events:auto;padding:12px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6)" onclick="lCloseLightbox()">← Volver</button></div></div><div class="legal-modal" id="legalModal"><div class="legal-box"><h3>⚖️ Aviso legal</h3><p>El contenido de esta página (textos, imágenes, videos y datos) es proporcionado por <strong>${escHTML(nombreLimpio)}</strong> bajo su exclusiva responsabilidad. Los productos y servicios aquí ofrecidos son lícitos y están permitidos por la legislación aplicable. Esta página no promueve ni permite la venta de productos o servicios ilegales, prohibidos o que requieran autorización que no se tenga.</p><p>Precios, disponibilidad, promociones y características pueden cambiar sin previo aviso. Las marcas e imágenes mencionadas pertenecen a sus respectivos dueños. Si detectas contenido inapropiado o que infrinja derechos, escríbenos a <a href="mailto:prototipowebapp@gmail.com?subject=Reporte%20de%20contenido">prototipowebapp@gmail.com</a>.</p><button type="button" onclick="legalCerrar()">Entendido</button></div></div>
+${piePatrocinado ? '<section class="promo-final"><p style="margin-bottom:0">' + TEXTO_PATROCINIO + '</p></section>' : PROMO_PIE.activo ? '<section class="promo-final"><p>' + PROMO_PIE.texto + '</p><a href="mailto:' + PROMO_PIE.correo + '?subject=' + encodeURIComponent(PROMO_PIE.asunto) + '">' + PROMO_PIE.boton + '</a></section>' : ''}<div class="lightbox" id="lLightbox"><img id="lLightboxImg" src="" alt=""><p class="lightbox-cap" id="lLightboxCap"></p><div style="position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:5001;pointer-events:none"><button class="lightbox-back" style="margin-top:0;pointer-events:auto;padding:12px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6)" onclick="lGirar()">⟳ Girar</button><button class="lightbox-back" style="margin-top:0;pointer-events:auto;padding:12px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6)" onclick="lCloseLightbox()">← Volver</button></div></div><div class="legal-modal" id="legalModal"><div class="legal-box"><h3>⚖️ Aviso legal</h3><p>El contenido de esta página (textos, imágenes, videos y datos) es proporcionado por <strong>${escHTML(nombreLimpio)}</strong> bajo su exclusiva responsabilidad. Los productos y servicios aquí ofrecidos son lícitos y están permitidos por la legislación aplicable. Esta página no promueve ni permite la venta de productos o servicios ilegales, prohibidos o que requieran autorización que no se tenga.</p><p>Precios, disponibilidad, promociones y características pueden cambiar sin previo aviso. Las marcas e imágenes mencionadas pertenecen a sus respectivos dueños. Si detectas contenido inapropiado o que infrinja derechos, escríbenos a <a href="mailto:prototipowebapp@gmail.com?subject=Reporte%20de%20contenido">prototipowebapp@gmail.com</a>.</p><button type="button" onclick="legalCerrar()">Entendido</button></div></div>
 
 <div id="qrPrintOv" role="dialog" aria-label="Imprimir QR">
   <div class="qp-card">
