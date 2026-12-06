@@ -2034,12 +2034,24 @@ d.textContent = '${escJS(nombreLimpio)} webapp:oye tu !!! para volver a la panta
  document.body.appendChild(d);
     setTimeout(function(){ d.remove(); }, 4000);
   }
-  document.addEventListener('click', function(){
-    var el = document.documentElement;
-    if(!document.fullscreenElement && el.requestFullscreen){
-      el.requestFullscreen().then(avisar).catch(function(){});
-    }
-  }, true);
+    var yaPregunto = false;
+  try{ yaPregunto = sessionStorage.getItem('fsPregunto') === '1'; }catch(e){}
+  function preguntar(){
+    document.removeEventListener('click', preguntar, true);
+    if(document.fullscreenElement) return;
+    try{ sessionStorage.setItem('fsPregunto', '1'); }catch(e){}
+    var c = document.createElement('div');
+    c.style.cssText = 'position:fixed;left:16px;right:16px;bottom:90px;max-width:420px;margin:0 auto;z-index:99999;background:#000;color:#fff;border:1px solid #00D4FF;padding:14px;border-radius:14px;text-align:center;font-size:14px';
+    c.innerHTML = '¿Ver en pantalla completa?<div style="display:flex;gap:10px;margin-top:10px"><button type="button" id="fsNo" style="flex:1;min-height:42px;border:0;border-radius:10px;background:#333;color:#ccc;font-weight:700">No, gracias</button><button type="button" id="fsSi" style="flex:1;min-height:42px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:700">Sí</button></div>';
+    document.body.appendChild(c);
+    c.querySelector('#fsNo').onclick = function(){ c.remove(); };
+    c.querySelector('#fsSi').onclick = function(){
+      c.remove();
+      document.documentElement.requestFullscreen().then(avisar).catch(function(){});
+    };
+  }
+  if(!yaPregunto && document.documentElement.requestFullscreen){ document.addEventListener('click', preguntar, true); }
+
   var img = new Image();
   img.onload = function(){
     var b = document.getElementById('lBanner');
