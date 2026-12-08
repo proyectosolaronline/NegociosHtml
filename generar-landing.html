@@ -1031,13 +1031,13 @@ document.getElementById('btnProbarCatalogo').onclick = async () => {
    const verifGoogle = pedirVerificadorGoogle();   // se pide ANTES de publicar; cancelar detiene todo
   if (verifGoogle === null) return;
   googleVerifActual = verifGoogle;
-      const dirElegido = pedirDirectorio();   // se pregunta ANTES de publicar; cancelar detiene todo
+      const dirElegido = await pedirDirectorio();   // se pregunta ANTES de publicar; cancelar detiene todo
   if (dirElegido === null) return;
   DIRECTORIO_URL = dirElegido;
-      const mensajePie = pedirMensajePie();   // se pregunta ANTES de publicar; cancelar detiene todo
+      const mensajePie = await pedirMensajePie();   // se pregunta ANTES de publicar; cancelar detiene todo
   if (mensajePie === null) return;
   piePatrocinado = mensajePie === '1';
-         const minAviso = pedirAvisoOtros();   // se pregunta ANTES de publicar; cancelar detiene todo
+         const minAviso = await pedirAvisoOtros();   // se pregunta ANTES de publicar; cancelar detiene todo
   if (minAviso === null) return;
   avisoMinutos = minAviso;
       if (!asegurarCorreoDueno(negocioActual)) { mostrarToast('Falta el correo del dueño: no se publicó'); return; }
@@ -1152,36 +1152,64 @@ function pedirVerificadorGoogle() {
 const TEXTO_PATROCINIO = 'Página patrocinada por Proyecciones Online de Negocios';
 let piePatrocinado = false;
 // Devuelve '1' o '2', o null si se cancela (no se publica)
-function pedirMensajePie() {
-  for (;;) {
-    const t = prompt('¿Qué mensaje se mostrará al pie de la página?\n\n1) ' + TEXTO_PATROCINIO + '\n2) El que ya existe\n\nEscribe el número. Cancelar = no publicar.', '2');
-    if (t === null) { mostrarToast('Publicación cancelada: falta elegir el mensaje'); return null; }
-    const v = t.trim();
-    if (v === '1' || v === '2') return v;
-    alert('Escribe 1 o 2.');
-  }
+async function pedirMensajePie() {
+  const v = await elegirConClic('¿Qué mensaje se mostrará al pie de la página?', [
+    { texto: TEXTO_PATROCINIO, valor: '1' },
+    { texto: 'El mensaje que ya existía (promoción)', valor: '2' }
+  ], '2');
+  if (v === null) { mostrarToast('Publicación cancelada: falta elegir el mensaje'); return null; }
+  return v;
 }
-  // Pregunta qué directorio se enlazará en la landing. Devuelve la URL, o null si se cancela (no se publica)
-let avisoMinutos = 4;
+// Muestra botones para elegir con un clic. Devuelve el valor elegido, o null si se cancela
+function elegirConClic(titulo, opciones, inicial) {
+  return new Promise(function (resolve) {
+    const fondo = document.createElement('div');
+    fondo.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+    const caja = document.createElement('div');
+    caja.style.cssText = 'background:#111;color:#fff;border:2px solid #ffd54a;border-radius:16px;padding:16px;width:min(92vw,380px);max-height:90vh;overflow:auto;text-align:center;font-family:inherit';
+    const h = document.createElement('div');
+    h.textContent = titulo;
+    h.style.cssText = 'font-size:15px;line-height:1.35;margin-bottom:10px;white-space:pre-line';
+    caja.appendChild(h);
+    function cerrar(v) { fondo.remove(); resolve(v); }
+    function boton(texto, valor, marcado) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = texto;
+      b.style.cssText = 'display:block;width:100%;min-height:44px;margin:6px 0;border:0;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;background:' + (marcado ? '#ffd54a' : '#2a2a2a') + ';color:' + (marcado ? '#2b1600' : '#fff');
+      b.onclick = function () { cerrar(valor); };
+      caja.appendChild(b);
+    }
+    opciones.forEach(function (o) { boton(o.texto, o.valor, o.valor === inicial); });
+    boton('Cancelar (no publicar)', null, false);
+    fondo.appendChild(caja);
+    document.body.appendChild(fondo);
+  });
+}
 // Devuelve los minutos (0 = sin aviso), o null si se cancela (no se publica)
-function pedirAvisoOtros() {
+async function pedirAvisoOtros() {
   for (;;) {
-    const t = prompt('¿A los cuántos minutos saldrá el aviso "Hay otros negocios disponibles"?\n\nEscribe los minutos (ejemplo: 4). 0 = sin aviso. Cancelar = no publicar.', '4');
-    if (t === null) { mostrarToast('Publicación cancelada: falta elegir el aviso'); return null; }
-    const v = Number(t.trim().replace(',', '.'));
-    if (t.trim() !== '' && isFinite(v) && v >= 0 && v <= 60) return v;
-    alert('Escribe un número de 0 a 60.');
+    const v = await elegirConClic('¿A los cuántos minutos saldrá el aviso "Hay otros negocios disponibles"?', [
+      { texto: 'Sin aviso', valor: 0 },
+      { texto: '3 minutos', valor: 3 },
+      { texto: '5 minutos', valor: 5 },
+      { texto: '10 minutos', valor: 10 },
+      { texto: '15 minutos', valor: 15 },
+      { texto: 'Otro (escribir el tiempo)', valor: 'otro' }
+    ], 3);
+    if (v === null) { mostrarToast('Publicación cancelada: falta elegir el aviso'); return null; }
+    if (v !== 'otro') return v;
+    const t = prompt('Escribe los minutos (ejemplo: 7). Para segundos usa decimales: 0.5 = 30 segundos.\nCancelar = volver a las opciones.', '3');
+    if (t === null) continue;
+    const n = Number(t.trim().replace(',', '.'));
+    if (t.trim() !== '' && isFinite(n) && n >= 0 && n <= 120) return n;
+    alert('Escribe un número de 0 a 120.');
   }
 }
-  function pedirDirectorio() {
-  const lista = DIRECTORIOS.map((d, i) => (i + 1) + ') ' + d.nombre).join('\n');
-  for (;;) {
-    const t = prompt('¿Qué directorio se visualizará en el HTML de esta landing?\n\n' + lista + '\n\nEscribe el número. Cancelar = no publicar.', '1');
-    if (t === null) { mostrarToast('Publicación cancelada: falta elegir el directorio'); return null; }
-    const d = DIRECTORIOS[parseInt(t, 10) - 1];
-    if (d) return d.url;
-    alert('Elige un número de la lista.');
-  }
+  async function pedirDirectorio() {
+  const v = await elegirConClic('¿Qué directorio se visualizará en el HTML de esta landing?',
+    DIRECTORIOS.map(function (d) { return { texto: d.nombre, valor: d.url }; }), DIRECTORIOS[0].url);
+  if (v === null) { mostrarToast('Publicación cancelada: falta elegir el directorio'); return null; }
+  return v;
 }
   function construirLandingHTML(n, plantillaOverride) {
   return construirLandingNORMAL(n, plantillaOverride);
@@ -2186,63 +2214,7 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
   }
 })();
 <\/script>
-<style id="aviso-otros-negocios">
-#avisoOtros{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;width:min(86vw,340px);height:fit-content;z-index:4600;background:#000;color:#fff;border:2px solid #ffd54a;border-radius:16px;padding:16px 14px;font-size:15px;line-height:1.35;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.65),0 0 0 100vmax rgba(0,0,0,.35);transform-origin:center}
-#avisoOtros .ao-b{display:flex;gap:8px;margin-top:12px}
-#avisoOtros button,#avisoOtros a{flex:1;min-height:42px;border:0;border-radius:10px;font-weight:700;font-size:14px;font-family:inherit;text-decoration:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#avisoOtros .ao-no{background:#333;color:#ccc}
-#avisoOtros .ao-si{background:#ffd54a;color:#2b1600}
-</style>
-<script>
-(function(){
-  var ESPERA = 60;
-  var ID = ${JSON.stringify(n.id || '')};
-  var NOMBRE = ${JSON.stringify(nombreLimpio)};
-  var fab = document.getElementById('fabDirectorio');
-  var urlDir = fab ? fab.getAttribute('href') : '';
-  if(urlDir){
-    urlDir += (urlDir.indexOf('?') < 0 ? '?' : '&') + 'origen=' + encodeURIComponent(ID) + '&n=' + encodeURIComponent(NOMBRE);
-    fab.setAttribute('href', urlDir);
-  }
-  var fue = false, cerrado = false;
-  try{ fue = localStorage.getItem('dirVisitado') === '1' || sessionStorage.getItem('avisoOtrosNo') === '1'; }catch(e){}
-  if(fue || !urlDir) return;
-  function marcarVisita(){ try{ localStorage.setItem('dirVisitado', '1'); }catch(e){} }
-  fab.addEventListener('click', marcarVisita);
-  var seg = 0;
-  var reloj = setInterval(function(){
-    if(document.hidden || cerrado) return;
-    seg++;
-    if(seg >= ESPERA){ clearInterval(reloj); fab.classList.add('visible', 'destello'); setTimeout(mostrar, 700); }
-  }, 1000);
-  function mostrar(){
-    var d = document.createElement('div');
-    d.id = 'avisoOtros';
-    d.setAttribute('role', 'dialog');
-    var t = document.createElement('div');
-    t.textContent = 'Hay otros negocios disponibles en Yucatán, ¿quieres verlos?';
-    var b = document.createElement('div'); b.className = 'ao-b';
-    var no = document.createElement('button'); no.type = 'button'; no.className = 'ao-no'; no.textContent = 'Ahora no';
-    var si = document.createElement('a'); si.className = 'ao-si'; si.textContent = 'Ver negocios';
-    si.href = urlDir; si.target = '_blank'; si.rel = 'noopener';
-    no.onclick = function(){ cerrado = true; try{ sessionStorage.setItem('avisoOtrosNo', '1'); }catch(e){} d.remove(); };
-    si.onclick = function(){ cerrado = true; marcarVisita(); d.remove(); };
-    b.appendChild(no); b.appendChild(si); d.appendChild(t); d.appendChild(b);
-    document.body.appendChild(d);
-    try{
-      var o = fab.getBoundingClientRect(), f = d.getBoundingClientRect();
-      var dx = (o.left + o.width / 2) - (f.left + f.width / 2);
-      var dy = (o.top + o.height / 2) - (f.top + f.height / 2);
-      d.animate([
-        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.1)', opacity: 0},
-        {transform: 'translate(' + (dx * .3) + 'px,' + (dy * .3 - 60) + 'px) scale(.8)', opacity: 1, offset: .45},
-        {transform: 'translate(0,-26px) scale(1.06)', opacity: 1, offset: .75},
-        {transform: 'translate(0,0) scale(1)', opacity: 1}
-      ], {duration: 900, easing: 'ease-out'});
-    }catch(e){}
-  }
-})();
-<\/script>
+
 </body></html>`;
 }
 
