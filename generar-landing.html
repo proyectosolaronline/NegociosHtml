@@ -1160,6 +1160,7 @@ async function pedirMensajePie() {
   if (v === null) { mostrarToast('Publicación cancelada: falta elegir el mensaje'); return null; }
   return v;
 }
+  let avisoMinutos = 4;
 // Muestra botones para elegir con un clic. Devuelve el valor elegido, o null si se cancela
 function elegirConClic(titulo, opciones, inicial) {
   return new Promise(function (resolve) {
