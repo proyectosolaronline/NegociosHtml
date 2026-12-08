@@ -1037,6 +1037,9 @@ document.getElementById('btnProbarCatalogo').onclick = async () => {
       const mensajePie = pedirMensajePie();   // se pregunta ANTES de publicar; cancelar detiene todo
   if (mensajePie === null) return;
   piePatrocinado = mensajePie === '1';
+         const minAviso = pedirAvisoOtros();   // se pregunta ANTES de publicar; cancelar detiene todo
+  if (minAviso === null) return;
+  avisoMinutos = minAviso;
       if (!asegurarCorreoDueno(negocioActual)) { mostrarToast('Falta el correo del dueño: no se publicó'); return; }
   const token = obtenerTokenAdmin();
   if (!token) { mostrarToast('Falta la clave de administrador: no se publicó'); return; }
@@ -1159,7 +1162,18 @@ function pedirMensajePie() {
   }
 }
   // Pregunta qué directorio se enlazará en la landing. Devuelve la URL, o null si se cancela (no se publica)
-function pedirDirectorio() {
+let avisoMinutos = 4;
+// Devuelve los minutos (0 = sin aviso), o null si se cancela (no se publica)
+function pedirAvisoOtros() {
+  for (;;) {
+    const t = prompt('¿A los cuántos minutos saldrá el aviso "Hay otros negocios disponibles"?\n\nEscribe los minutos (ejemplo: 4). 0 = sin aviso. Cancelar = no publicar.', '4');
+    if (t === null) { mostrarToast('Publicación cancelada: falta elegir el aviso'); return null; }
+    const v = Number(t.trim().replace(',', '.'));
+    if (t.trim() !== '' && isFinite(v) && v >= 0 && v <= 60) return v;
+    alert('Escribe un número de 0 a 60.');
+  }
+}
+  function pedirDirectorio() {
   const lista = DIRECTORIOS.map((d, i) => (i + 1) + ') ' + d.nombre).join('\n');
   for (;;) {
     const t = prompt('¿Qué directorio se visualizará en el HTML de esta landing?\n\n' + lista + '\n\nEscribe el número. Cancelar = no publicar.', '1');
@@ -2114,6 +2128,64 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
 @keyframes alertaDir{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){#fabDirectorio{animation:none}}
 </style>
+<style id="aviso-otros-negocios">
+#avisoOtros{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;width:min(86vw,340px);height:fit-content;z-index:4600;background:#000;color:#fff;border:2px solid #ffd54a;border-radius:16px;padding:16px 14px;font-size:15px;line-height:1.35;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.65),0 0 0 100vmax rgba(0,0,0,.35);transform-origin:center}
+#avisoOtros .ao-b{display:flex;gap:8px;margin-top:12px}
+#avisoOtros button,#avisoOtros a{flex:1;min-height:42px;border:0;border-radius:10px;font-weight:700;font-size:14px;font-family:inherit;text-decoration:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#avisoOtros .ao-no{background:#333;color:#ccc}
+#avisoOtros .ao-si{background:#ffd54a;color:#2b1600}
+</style>
+<script>
+(function(){
+  var MIN = ${avisoMinutos};
+  var ESPERA = (/[?&]espera=([0-9]+)/.exec(location.search) || [0, MIN * 60])[1] * 1;
+  var ID = ${JSON.stringify(n.id || '')};
+  var NOMBRE = ${JSON.stringify(nombreLimpio)};
+  var fab = document.getElementById('fabDirectorio');
+  var urlDir = fab ? fab.getAttribute('href') : '';
+  if(urlDir){
+    urlDir += (urlDir.indexOf('?') < 0 ? '?' : '&') + 'origen=' + encodeURIComponent(ID) + '&n=' + encodeURIComponent(NOMBRE);
+    fab.setAttribute('href', urlDir);
+  }
+  var fue = false, cerrado = false;
+  try{ fue = localStorage.getItem('dirVisitado') === '1' || sessionStorage.getItem('avisoOtrosNo') === '1'; }catch(e){}
+  if(fue || !urlDir || !(MIN > 0)) return;
+  function marcarVisita(){ try{ localStorage.setItem('dirVisitado', '1'); }catch(e){} }
+  fab.addEventListener('click', marcarVisita);
+  var seg = 0;
+  var reloj = setInterval(function(){
+    if(document.hidden || cerrado) return;
+    seg++;
+    if(seg >= ESPERA){ clearInterval(reloj); fab.classList.add('visible', 'destello'); setTimeout(mostrar, 700); }
+  }, 1000);
+  function mostrar(){
+    var d = document.createElement('div');
+    d.id = 'avisoOtros';
+    d.setAttribute('role', 'dialog');
+    var t = document.createElement('div');
+    t.textContent = 'Hay otros negocios disponibles en Yucatán, ¿quieres verlos?';
+    var b = document.createElement('div'); b.className = 'ao-b';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'ao-no'; no.textContent = 'Ahora no';
+    var si = document.createElement('a'); si.className = 'ao-si'; si.textContent = 'Ver negocios';
+    si.href = urlDir; si.target = '_blank'; si.rel = 'noopener';
+    no.onclick = function(){ cerrado = true; try{ sessionStorage.setItem('avisoOtrosNo', '1'); }catch(e){} d.remove(); };
+    si.onclick = function(){ cerrado = true; marcarVisita(); d.remove(); };
+    b.appendChild(no); b.appendChild(si); d.appendChild(t); d.appendChild(b);
+    document.body.appendChild(d);
+    try{
+      var o = fab.getBoundingClientRect(), f = d.getBoundingClientRect();
+      var dx = (o.left + o.width / 2) - (f.left + f.width / 2);
+      var dy = (o.top + o.height / 2) - (f.top + f.height / 2);
+      d.animate([
+        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.1)', opacity: 0},
+        {transform: 'translate(' + (dx * .3) + 'px,' + (dy * .3 - 60) + 'px) scale(.8)', opacity: 1, offset: .45},
+        {transform: 'translate(0,-26px) scale(1.06)', opacity: 1, offset: .75},
+        {transform: 'translate(0,0) scale(1)', opacity: 1}
+      ], {duration: 900, easing: 'ease-out'});
+    }catch(e){}
+  }
+})();
+<\/script>
 <style id="aviso-otros-negocios">
 #avisoOtros{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;width:min(86vw,340px);height:fit-content;z-index:4600;background:#000;color:#fff;border:2px solid #ffd54a;border-radius:16px;padding:16px 14px;font-size:15px;line-height:1.35;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.65),0 0 0 100vmax rgba(0,0,0,.35);transform-origin:center}
 #avisoOtros .ao-b{display:flex;gap:8px;margin-top:12px}
