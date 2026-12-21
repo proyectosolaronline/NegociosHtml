@@ -2215,77 +2215,149 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
   }
 })();
 <\/script>
-<!-- ===== IDIOMA DEL TRADUCTOR (pegar antes de </body> en el directorio y en cada landing) ===== -->
-<style id="idm-css">
-.goog-te-banner-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
-body{top:0!important}
-.goog-text-highlight{background:none!important;box-shadow:none!important}
-#idm-gt{position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden}
-</style>
-<div id="idm-gt"></div>
-<script id="idm-js">
+
+<!-- ===== QR CON ORIGEN (pegar antes de </body> en cada landing ya publicada) ===== -->
+<script id="qro-js">
+/* ===== QR CON ORIGEN: 3 toques en el banner -> ¿QR del negocio? Sí / No (QR del traductor) =====
+   Bloque autónomo: va dentro del generador y también se puede pegar en landings ya publicadas.
+   Lee los datos de la propia página (negocio-id, og:site_name, canonical). */
 (function(){
-  var OK = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/;
+  if (window.__qro) return;
+  window.__qro = 1;
 
-  /* 1) Identifica el idioma: primero el que manda el traductor en el enlace (?lang=xx); si no viene, el que ya quedó guardado */
-  function cookieIdioma(){
-    var m = document.cookie.match(/(?:^|;\\s*)googtrans=\\/[^\\/;]*\\/([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : null;
-  }
-  function borrarCookie(){
-    var v = 'googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
-    document.cookie = v;
-    document.cookie = v + ';domain=' + location.hostname;
-    document.cookie = v + ';domain=.' + location.hostname;
-  }
-  var param = null;
-  try { param = new URLSearchParams(location.search).get('lang'); } catch(e){}
-  if (param && !OK.test(param)) param = null;
-  var lang = param || cookieIdioma();
-  if (lang && !OK.test(lang)) lang = null;
-  if (!lang) return;                         // sin idioma: la página se queda como está
+  var TRADUCTOR = 'https://proyectosolaronline.github.io/My-traductor-a-maya/';
+  var VENTANA_MS = 800;   /* los 3 toques deben darse dentro de este tiempo */
 
-  /* 2) Traduce la página completa (incluye los negocios que se cargan después) */
-  if (/^es/i.test(lang)) {
-    if (param) borrarCookie();                // español: se quita cualquier traducción anterior
-  } else {
-    if (param) document.cookie = 'googtrans=/es/' + lang + ';path=/';
-    window.googleTranslateElementInit = function(){
-      new google.translate.TranslateElement({pageLanguage:'es', autoDisplay:false}, 'idm-gt');
-    };
-    var s = document.createElement('script');
-    s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-    s.async = true;
-    document.head.appendChild(s);
+  function $(id){ return document.getElementById(id); }
+  function meta(sel){ var m = document.querySelector(sel); return m ? String(m.getAttribute('content') || '').trim() : ''; }
+
+  /* Datos del negocio, tomados de la misma página */
+  function datos(){
+    var link = document.querySelector('link[rel="canonical"]');
+    var url = (link && link.href) ? link.href : (location.origin + location.pathname);
+    url = url.split('#')[0].split('?')[0];
+    var nombre = meta('meta[property="og:site_name"]') || String(document.title || '').split(' - ')[0].trim() || 'Negocio';
+    var id = meta('meta[name="negocio-id"]') || location.pathname.split('/').filter(function(x){ return x; })[0] || '';
+    return { url: url, nombre: nombre, id: id };
   }
 
-  /* 3) Pasa el mismo idioma a las páginas de cada negocio (otro sitio del mismo usuario en GitHub Pages) */
-  function conIdioma(u){
-    try {
-      var x = new URL(u, location.href);
-      if (x.hostname !== location.hostname) return u;      // mapas, WhatsApp, etc. no se tocan
-      if (x.pathname === location.pathname) return u;      // la misma página no se toca
-      if (!x.searchParams.has('lang')) x.searchParams.set('lang', lang);
-      return x.toString();
-    } catch(e){ return u; }
+  var css =
+    '#qroOv{position:fixed;inset:0;z-index:6100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,15,.92);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '#qroOv.on{display:flex}' +
+    '#qroOv .qro-card{background:#fff;color:#111;border-radius:20px;padding:22px 18px;max-width:360px;width:100%;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}' +
+    '#qroOv [hidden]{display:none!important}' +
+    '#qroOv h2{font-size:19px;font-weight:800;margin:0 0 6px;color:#111}' +
+    '#qroOv .qro-sub{font-size:13px;color:#555;margin:0 0 14px}' +
+    '#qroOv img{width:100%;max-width:300px;height:auto;aspect-ratio:1/1;display:block;margin:0 auto;background:#fff}' +
+    '#qroOv .qro-url{font-size:11px;color:#777;margin:12px 0 0;word-break:break-all}' +
+    '#qroOv .qro-btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}' +
+    '#qroOv .qro-btns.col{flex-direction:column}' +
+    '#qroOv button{flex:1 1 90px;min-height:46px;padding:10px;border-radius:12px;border:0;background:#E9E9EE;color:#222;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}' +
+    '#qroOv .qro-btns.col button{flex:0 0 auto}' +
+    '#qroOv button.qro-pri{background:#111;color:#fff}' +
+    '@media print{body.qro-printing>*:not(#qroOv){display:none!important}body.qro-printing{background:#fff!important}body.qro-printing #qroOv{display:flex!important;position:static;background:#fff;padding:0}body.qro-printing #qroOv .qro-card{box-shadow:none;max-width:none;width:100%;padding:0}body.qro-printing #qroOv .qro-btns{display:none!important}body.qro-printing #qroOv h2{font-size:34px}body.qro-printing #qroOv .qro-sub{font-size:18px}body.qro-printing #qroOv img{max-width:15cm}}';
+
+  var ov = null;
+
+  function crear(){
+    if (ov) return;
+    var st = document.createElement('style');
+    st.id = 'qro-css';
+    st.textContent = css;
+    document.head.appendChild(st);
+    ov = document.createElement('div');
+    ov.id = 'qroOv';
+    ov.setAttribute('role', 'dialog');
+    ov.innerHTML =
+      '<div class="qro-card">' +
+        '<div id="qroPreg">' +
+          '<h2>¿Quieres el QR del negocio?</h2>' +
+          '<p class="qro-sub">Sí: QR de la página del negocio. No: QR del traductor, que lleva a esta página.</p>' +
+          '<div class="qro-btns col">' +
+            '<button type="button" class="qro-pri" id="qroSi">Sí, QR del negocio</button>' +
+            '<button type="button" id="qroNo">No, QR del traductor</button>' +
+            '<button type="button" id="qroX">Cerrar</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="qroQr" hidden>' +
+          '<h2 id="qroNom"></h2>' +
+          '<p class="qro-sub" id="qroSub"></p>' +
+          '<img id="qroImg" alt="QR">' +
+          '<p class="qro-url" id="qroUrl"></p>' +
+          '<div class="qro-btns">' +
+            '<button type="button" class="qro-pri" id="qroImp">🖨️ Imprimir</button>' +
+            '<button type="button" id="qroAtras">Atrás</button>' +
+            '<button type="button" id="qroX2">Cerrar</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    $('qroSi').onclick = function(){ mostrarQR(false); };
+    $('qroNo').onclick = function(){ mostrarQR(true); };
+    $('qroAtras').onclick = pregunta;
+    $('qroX').onclick = cerrar;
+    $('qroX2').onclick = cerrar;
+    $('qroImp').onclick = imprimir;
+    ov.addEventListener('click', function(e){ if (e.target === ov) cerrar(); });
   }
-  var abrirOriginal = window.open;
-  window.open = function(){
-    var a = Array.prototype.slice.call(arguments);
-    if (typeof a[0] === 'string') a[0] = conIdioma(a[0]);
-    return abrirOriginal.apply(window, a);
-  };
-  function enlaces(e){
-    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!a) return;
-    var n = conIdioma(a.href);
-    if (n !== a.href) a.href = n;
-  };
-  ['pointerdown','touchstart','contextmenu','click'].forEach(function(ev){
-    document.addEventListener(ev, enlaces, true);
-  });
+
+  function pregunta(){
+    $('qroQr').hidden = true;
+    $('qroPreg').hidden = false;
+  }
+  function abrir(){
+    crear();
+    pregunta();
+    ov.classList.add('on');
+  }
+  function cerrar(){
+    if (!ov) return;
+    ov.classList.remove('on');
+    document.body.classList.remove('qro-printing');
+  }
+
+  /* traductor = false: QR de la landing. traductor = true: QR del traductor con el negocio dentro */
+  function mostrarQR(traductor){
+    var d = datos(), u;
+    if (traductor) {
+      u = TRADUCTOR + '?origen=' + encodeURIComponent(d.id) + '&n=' + encodeURIComponent(d.nombre) + '&u=' + encodeURIComponent(d.url);
+    } else {
+      u = d.url;
+    }
+    $('qroNom').textContent = d.nombre;
+    $('qroSub').textContent = traductor ? 'Escanea para traducir esta página' : 'Escanea el QR y haz tu pedido';
+    $('qroUrl').textContent = traductor ? '' : u;
+    $('qroUrl').style.display = traductor ? 'none' : '';
+    $('qroImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data=' + encodeURIComponent(u);
+    $('qroPreg').hidden = true;
+    $('qroQr').hidden = false;
+  }
+
+  function imprimir(){
+    var im = $('qroImg');
+    function lanzar(){
+      document.body.classList.add('qro-printing');
+      setTimeout(function(){ window.print(); }, 150);
+    }
+    if (im.complete && im.naturalWidth) lanzar(); else im.onload = lanzar;
+  }
+  window.addEventListener('afterprint', function(){ document.body.classList.remove('qro-printing'); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') cerrar(); });
+
+  /* 3 toques seguidos en el banner. Se escucha en captura para que no se dispare el doble toque viejo. */
+  var toques = [];
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('.banner') || t.closest('.legal-ico')) return;
+    e.stopPropagation();
+    var ahora = Date.now();
+    toques = toques.filter(function(x){ return ahora - x < VENTANA_MS; });
+    toques.push(ahora);
+    if (toques.length >= 3) { toques = []; abrir(); }
+  }, true);
 })();
-<\/script>
+</script>
 
 </body></html>`;
 }
