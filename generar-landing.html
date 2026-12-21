@@ -2215,6 +2215,77 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
   }
 })();
 <\/script>
+<!-- ===== IDIOMA DEL TRADUCTOR (pegar antes de </body> en el directorio y en cada landing) ===== -->
+<style id="idm-css">
+.goog-te-banner-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
+body{top:0!important}
+.goog-text-highlight{background:none!important;box-shadow:none!important}
+#idm-gt{position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden}
+</style>
+<div id="idm-gt"></div>
+<script id="idm-js">
+(function(){
+  var OK = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/;
+
+  /* 1) Identifica el idioma: primero el que manda el traductor en el enlace (?lang=xx); si no viene, el que ya quedó guardado */
+  function cookieIdioma(){
+    var m = document.cookie.match(/(?:^|;\\s*)googtrans=\\/[^\\/;]*\\/([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function borrarCookie(){
+    var v = 'googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+    document.cookie = v;
+    document.cookie = v + ';domain=' + location.hostname;
+    document.cookie = v + ';domain=.' + location.hostname;
+  }
+  var param = null;
+  try { param = new URLSearchParams(location.search).get('lang'); } catch(e){}
+  if (param && !OK.test(param)) param = null;
+  var lang = param || cookieIdioma();
+  if (lang && !OK.test(lang)) lang = null;
+  if (!lang) return;                         // sin idioma: la página se queda como está
+
+  /* 2) Traduce la página completa (incluye los negocios que se cargan después) */
+  if (/^es/i.test(lang)) {
+    if (param) borrarCookie();                // español: se quita cualquier traducción anterior
+  } else {
+    if (param) document.cookie = 'googtrans=/es/' + lang + ';path=/';
+    window.googleTranslateElementInit = function(){
+      new google.translate.TranslateElement({pageLanguage:'es', autoDisplay:false}, 'idm-gt');
+    };
+    var s = document.createElement('script');
+    s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+
+  /* 3) Pasa el mismo idioma a las páginas de cada negocio (otro sitio del mismo usuario en GitHub Pages) */
+  function conIdioma(u){
+    try {
+      var x = new URL(u, location.href);
+      if (x.hostname !== location.hostname) return u;      // mapas, WhatsApp, etc. no se tocan
+      if (x.pathname === location.pathname) return u;      // la misma página no se toca
+      if (!x.searchParams.has('lang')) x.searchParams.set('lang', lang);
+      return x.toString();
+    } catch(e){ return u; }
+  }
+  var abrirOriginal = window.open;
+  window.open = function(){
+    var a = Array.prototype.slice.call(arguments);
+    if (typeof a[0] === 'string') a[0] = conIdioma(a[0]);
+    return abrirOriginal.apply(window, a);
+  };
+  function enlaces(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var n = conIdioma(a.href);
+    if (n !== a.href) a.href = n;
+  };
+  ['pointerdown','touchstart','contextmenu','click'].forEach(function(ev){
+    document.addEventListener(ev, enlaces, true);
+  });
+})();
+<\/script>
 
 </body></html>`;
 }
