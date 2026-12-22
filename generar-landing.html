@@ -1,4 +1,3 @@
-ver 06
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2361,7 +2360,63 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
     if (toques.length >= 3) { toques = []; abrir(); }
   }, true);
 })();
-</script>
+<\/script>
+
+<script id="idioma-js">
+/* ===== IDIOMA: ?lang=xx (llega del traductor o del directorio) ===== */
+(function(){
+  var m = /[?&]lang=([a-zA-Z-]+)/.exec(location.search);
+  var lang = m ? m[1] : '';
+  if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(lang)) return;
+  document.documentElement.lang = lang;
+
+  /* El idioma sigue en los enlaces al directorio y al catálogo */
+  function enlaces(){
+    document.querySelectorAll('#fabDirectorio, #avisoOtros a.ao-si, a.btn-catalogo').forEach(function(a){
+      try {
+        var u = new URL(a.href);
+        if (u.searchParams.get('lang') === lang) return;
+        u.searchParams.set('lang', lang);
+        a.href = u.toString();
+      } catch(e){}
+    });
+  }
+  new MutationObserver(enlaces).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['href']});
+  enlaces();
+  if (lang === 'es') return;
+
+  /* Traducción de los textos visibles (la página está en español) */
+  var OMITIR = 'script,style,select,.splash-nombre,.footer-nombre,.qp-nombre,#qroNom,.qp-url,#qroUrl';
+  var cache = {}, hechos = new WeakMap();
+  function pedir(t){
+    if (!cache[t]) cache[t] = fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&tl=' + encodeURIComponent(lang) + '&dt=t&q=' + encodeURIComponent(t))
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){ return d[0].map(function(x){ return x[0] || ''; }).join(''); })
+      .catch(function(){ delete cache[t]; return ''; });
+    return cache[t];
+  }
+  function nodo(n){
+    var t = n.nodeValue.trim(), p = n.parentElement;
+    if (!/[a-zA-ZáéíóúñÁÉÍÓÚÑ]/.test(t) || hechos.get(n) === n.nodeValue || !p || p.closest(OMITIR)) return;
+    pedir(t).then(function(r){
+      if (!r || n.nodeValue.trim() !== t) return;
+      var nuevo = n.nodeValue.replace(t, function(){ return r; });
+      hechos.set(n, nuevo);
+      n.nodeValue = nuevo;
+    });
+  }
+  function recorrer(x){
+    if (x.nodeType === 3) return nodo(x);
+    if (x.nodeType !== 1) return;
+    var w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) nodo(n);
+  }
+  new MutationObserver(function(ms){
+    ms.forEach(function(c){ if (c.type === 'characterData') recorrer(c.target); else c.addedNodes.forEach(recorrer); });
+  }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  recorrer(document.body);
+})();
+<\/script>
 
 </body></html>`;
 }
