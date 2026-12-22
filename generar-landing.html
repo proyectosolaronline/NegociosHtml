@@ -2255,6 +2255,7 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
     '#qroOv button{flex:1 1 90px;min-height:46px;padding:10px;border-radius:12px;border:0;background:#E9E9EE;color:#222;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}' +
     '#qroOv .qro-btns.col button{flex:0 0 auto}' +
     '#qroOv button.qro-pri{background:#111;color:#fff}' +
+     '#qroOv #qroWa{flex:1 1 100%;background:#25D366;color:#073b1c}' +
     '@media print{body.qro-printing>*:not(#qroOv){display:none!important}body.qro-printing{background:#fff!important}body.qro-printing #qroOv{display:flex!important;position:static;background:#fff;padding:0}body.qro-printing #qroOv .qro-card{box-shadow:none;max-width:none;width:100%;padding:0}body.qro-printing #qroOv .qro-btns{display:none!important}body.qro-printing #qroOv h2{font-size:34px}body.qro-printing #qroOv .qro-sub{font-size:18px}body.qro-printing #qroOv img{max-width:15cm}}';
 
   var ov = null;
@@ -2285,6 +2286,7 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
           '<img id="qroImg" alt="QR">' +
           '<p class="qro-url" id="qroUrl"></p>' +
           '<div class="qro-btns">' +
+                     '<button type="button" id="qroWa" hidden>💬 Compartir por WhatsApp</button>' +
             '<button type="button" class="qro-pri" id="qroImp">🖨️ Imprimir</button>' +
             '<button type="button" id="qroAtras">Atrás</button>' +
             '<button type="button" id="qroX2">Cerrar</button>' +
@@ -2325,10 +2327,12 @@ ${pl === 'minimalista' || pl === 'clasico' ? '' : '#lDesc,#lMisionTxt{color:#fff
       u = d.url;
     }
     $('qroNom').textContent = d.nombre;
-    $('qroSub').textContent = traductor ? 'Escanea para traducir esta página' : 'Escanea el QR y haz tu pedido';
+        $('qroSub').textContent = traductor ? 'Escanea para ir al traductor de idiomas a maya, o compártelo por WhatsApp' : 'Escanea el QR y haz tu pedido';
     $('qroUrl').textContent = traductor ? '' : u;
     $('qroUrl').style.display = traductor ? 'none' : '';
     $('qroImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data=' + encodeURIComponent(u);
+     $('qroWa').hidden = !traductor;
+    $('qroWa').onclick = function(){ window.open('https://wa.me/?text=' + encodeURIComponent('Traductor de idiomas a maya: ' + u), '_blank'); };
     $('qroPreg').hidden = true;
     $('qroQr').hidden = false;
   }
